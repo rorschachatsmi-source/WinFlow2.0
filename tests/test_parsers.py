@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from flow_generator.parsers.block_stream import parse_block_stream
-from flow_generator.parsers.setting_sh import parse_setting_sh
+from winflow.generator.parsers.block_stream import parse_block_stream
+from winflow.generator.parsers.setting_sh import parse_setting_sh
 
 
 class TestParseSettingSh(unittest.TestCase):

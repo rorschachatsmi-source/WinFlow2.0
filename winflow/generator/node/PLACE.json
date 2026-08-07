@@ -1,0 +1,26 @@
+{
+  "flow_name": "example",
+  "poll_interval": 20,
+  "stages": [
+    {
+      "name": "stage_1",
+      "tasks": [
+        {
+          "name": "task_1",
+          "jobs": [
+            {
+              "name": "PLACE",
+              "command": "./example_flow/PLACE.csh",
+              "queue": "tpdsd1",
+              "cpu": 1,
+              "inputs": [],
+              "outputs": [
+                "example_flow/out/PLACE.done"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

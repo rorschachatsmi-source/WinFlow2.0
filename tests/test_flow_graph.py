@@ -2,7 +2,7 @@
 
 import unittest
 
-from flow_graph import EDGE_TASK_ORDER, build_flow_graph_edges, default_job_key
+from winflow.graph import EDGE_TASK_ORDER, build_flow_graph_edges, default_job_key
 
 
 class TestFlowGraph(unittest.TestCase):
@@ -42,10 +42,10 @@ class TestFlowGraph(unittest.TestCase):
     def test_runner_and_generator_keys_differ_only_by_separator(self):
         stages = [
             {
-                "name": "APR",
+                "name": "FLOOR_PLAN",
                 "tasks": [
                     {
-                        "name": "apr",
+                        "name": "FLOOR_PLAN",
                         "jobs": [
                             {"name": "j1", "inputs": [], "outputs": ["x"]},
                             {"name": "j2", "inputs": ["x"], "outputs": []},
@@ -97,7 +97,7 @@ class TestFlowGraph(unittest.TestCase):
 
 class TestAnnotateJobRelations(unittest.TestCase):
     def test_annotate_writes_mutual_parents_children(self):
-        from flow_graph import annotate_job_relations, validate_job_relations
+        from winflow.graph import annotate_job_relations, validate_job_relations
 
         stages = [
             {
@@ -122,7 +122,7 @@ class TestAnnotateJobRelations(unittest.TestCase):
         self.assertIsNone(validate_job_relations(stages))
 
     def test_strip_job_relations_removes_fields(self):
-        from flow_graph import annotate_job_relations, strip_job_relations
+        from winflow.graph import annotate_job_relations, strip_job_relations
 
         stages = [
             {

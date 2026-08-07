@@ -2,18 +2,18 @@
 
 WinFlow is a lightweight **EDA flow runner** for LSF clusters. You describe a design flow as JSON (stages/tasks as tags, jobs with `parents` / `children`, inputs, and outputs); WinFlow submits jobs with `bsub`, polls status with `bjobs`, validates inputs/outputs, and optionally visualizes progress in a Tkinter GUI.
 
-A companion **flow generator** package builds `flow.json` from domain inputs (`setting.sh`, `block_stream.list`) for PV (physical verification) and APR (place-and-route) flows, with a visual editor to export runnable JSON.
+A companion **flow generator** package builds `flow.json` from a simple example place-and-route style demo (`FLOOR_PLAN` → `PLACE` → `CTS` → `ROUTE` with `Q_*` checks), with a visual editor to export runnable JSON.
 
 ## Features
 
 - **Declarative flows** — JSON config with stages, tasks, jobs, `parents` / `children`, inputs, outputs, queue, and CPU count
 - **Centralized configuration** — site defaults in `config.json`, optional `WINFLOW_`* environment overrides
-- **Flow generator** — CLI and GUI to build PV/APR flows from project settings
+- **Flow generator** — CLI and GUI to build the bundled example flow (or blank custom flows)
 - **Parent/child DAG scheduling** — ready jobs (all parents DONE) run in parallel; stage/task are organizational tags
 - **LSF integration** — `bsub` / `bjobs` / `bkill` with per-job logs
-- **CLI runner** — `flow_runner_core.py` for headless execution
-- **Runner GUI** — DAG view, live status, log tailing, stop/rerun failed jobs
-- **Generator GUI** — visual flow editor; link/unlink edits `parents` / `children`
+- **CLI runner** — `python -m winflow.runner` for headless execution
+- **Runner GUI** — DAG view, live status, log tailing, stop/rerun failed jobs (Runner tab)
+- **Generator GUI** — visual flow editor; link/unlink edits `parents` / `children` (Generator tab)
 
 ## Requirements
 
@@ -55,7 +55,7 @@ export WINFLOW_CONFIG=/path/to/my-site-config.json
 ### 2. Run from the command line
 
 ```bash
-python flow_runner_core.py flow.json
+python -m winflow.runner flow.json
 ```
 
 When no argument is given, the default flow file from `config.json` (`runner.default_flow_file`, currently `flow.json`) is used.
@@ -64,63 +64,55 @@ When no argument is given, the default flow file from `config.json` (`runner.def
 
 ```bash
 python winflow_gui.py
+# or: python -m winflow
 ```
 
 One window with **Runner** and **Generator** tabs. Build a flow in Generator, then click **Sync from Generator** (next to Browse on the Runner top bar) to load it and reset all job statuses (only while no jobs are running).
 
-### 4. Run with the runner GUI only
+### 4. Generate a flow (CLI)
 
 ```bash
-python flow_runner_gui.py
+python -m winflow.generator --flow example --setting example_flow/setting.sh -o flow.json
+python -m winflow.generator --list          # list registered flow types (example)
 ```
-
-Load a config, inspect the job DAG, then click **Run Flow**.
-
-### 5. Generate a flow (CLI)
-
-```bash
-python -m flow_generator --flow pv --setting setting.sh --blocks block_stream.list -o flow.json
-python -m flow_generator --list          # list registered flow types (pv, apr)
-```
-
-### 6. Generate a flow (GUI only)
-
-```bash
-python flow_generator_gui.py
-```
-
-Load a template (Blank, PV, or APR), edit jobs visually, then **Export flow.json**.
 
 ## Repository layout
 
 ```
 WinFlow2.0/
+├── winflow_gui.py              # Sole root entry point (unified GUI)
 ├── config.json                 # Site-wide defaults (queue, paths, LSF, GUI)
-├── winflow_config/             # Config loader and typed dataclasses
-│   ├── models.py
-│   └── loader.py
-├── flow_runner_core.py         # Core engine + CLI entry point
-├── flow_runner_gui.py          # Runner Tkinter GUI (standalone or tab)
-├── winflow_gui.py              # Unified Runner + Generator notebook GUI
-├── winflow_icon.py             # Window icon helper (Linux PNG via iconphoto)
-├── assets/                     # App icons (PNG) + Linux .desktop template
-├── flow_generator.py           # Thin wrapper → flow_generator.cli
-├── flow_generator_gui.py       # Visual flow editor (standalone or tab)
-├── flow_graph.py               # Shared parents/children DAG helpers + layout
 ├── flow.json                   # Active flow config (default for runners)
-├── flow_generator/             # Flow generation package
-│   ├── cli.py                  # Generator CLI
-│   ├── core/                   # Registry, models, BuildContext, I/O
-│   ├── flows/
-│   │   ├── pv/                 # PV flow builder + stage modules
-│   │   └── apr/                # APR flow builder
-│   ├── gui/                    # FlowDocument, templates, graph layout, job nodes
-│   ├── node/                   # Predefined Add-Job templates (*.json)
-│   └── parsers/                # setting.sh and block_stream.list parsers
-├── example_flow/               # Sample scripts for a minimal demo pipeline
+├── README.md
+├── LICENSE
+├── requirements.txt
+├── assets/                     # App icons (PNG) + Linux .desktop template
+├── example_flow/               # Dummy .csh scripts + setting.sh for the demo
+├── tests/                      # Unit tests
 ├── log/                        # Per-job LSF stdout/stderr (created at runtime)
 ├── logs/                       # Flow-runner session logs (created at runtime)
-└── tests/                      # Unit tests
+└── winflow/                    # Application package
+    ├── __main__.py             # python -m winflow → GUI
+    ├── graph.py                # Shared parents/children DAG helpers
+    ├── icon.py                 # Window icon helper
+    ├── config/                 # Config loader and typed dataclasses
+    ├── generator/              # Flow generation (CLI + builders)
+    │   ├── __main__.py         # python -m winflow.generator
+    │   ├── cli.py
+    │   ├── core/
+    │   ├── flows/example/
+    │   ├── editor/             # FlowDocument, templates, job nodes helpers
+    │   ├── node/               # Predefined Add-Job templates (*.json)
+    │   └── parsers/
+    ├── runner/                 # Headless LSF runner
+    │   ├── __main__.py         # python -m winflow.runner
+    │   ├── core.py
+    │   ├── job_log_io.py
+    │   └── lsf_jobs.py
+    └── ui/                     # Tkinter panels
+        ├── app.py              # Unified notebook window
+        ├── generator.py        # Generator panel
+        └── runner.py           # Runner panel
 ```
 
 ## Configuration
@@ -131,19 +123,19 @@ WinFlow uses a **two-tier configuration model**:
 | Tier              | Source                                         | Purpose                                                                                   |
 | ----------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | **Site defaults** | `config.json` + `WINFLOW_`* env vars           | Queue names, paths, poll intervals, script names — values that change per cluster or site |
-| **Per-design**    | `setting.sh`, `block_stream.list`, `flow.json` | Design-specific module names, flags, job commands, I/O paths, and `parents` / `children` |
+| **Per-design**    | `setting.sh`, `flow.json`                      | Design-specific queue/CPU, job commands, I/O paths, and `parents` / `children` |
 
 
 ### Loading order
 
-1. Built-in Python defaults in `winflow_config/models.py`
+1. Built-in Python defaults in `winflow/config/models.py`
 2. Values from `config.json` (merged recursively)
 3. Environment variable overrides (see table below)
 
 Access configuration in code:
 
 ```python
-from winflow_config import get_config
+from winflow.config import get_config
 
 cfg = get_config()
 queue = cfg.runner.default_queue
@@ -197,48 +189,31 @@ cfg = get_config(reload=True)
 
 | Key                    | Default             | Description                                      |
 | ---------------------- | ------------------- | ------------------------------------------------ |
-| `default_flow_type`    | `pv`                | Default `--flow` argument for CLI                |
-| `default_setting_file` | `setting.sh`        | Default path to csh settings file                |
-| `default_blocks_file`  | `block_stream.list` | Default block list path                          |
-| `default_output_file`  | `flow.json`         | Default output path                              |
-| `poll_interval`        | `20`                | `poll_interval` written into generated flows     |
-| `default_queue`        | `tpdsd1`            | Default queue for templates and new jobs         |
-| `default_cpu`          | `4`                 | Default CPU for templates                        |
-| `blank_flow_name`      | `custom_flow`       | Flow name for the Blank template                 |
-| `new_job_cpu`          | `1`                 | CPU for manually added jobs in the generator GUI |
+| `default_flow_type`    | `example`                 | Default `--flow` argument for CLI                |
+| `default_setting_file` | `example_flow/setting.sh` | Default path to csh settings file                |
+| `default_blocks_file`  | `block_stream.list`       | Optional block list path (unused by example)     |
+| `default_output_file`  | `flow.json`               | Default output path                              |
+| `poll_interval`        | `20`                      | `poll_interval` written into generated flows     |
+| `default_queue`        | `tpdsd1`                  | Default queue for templates and new jobs         |
+| `default_cpu`          | `1`                       | Default CPU for templates                        |
+| `blank_flow_name`      | `custom_flow`             | Flow name for the Blank template                 |
+| `new_job_cpu`          | `1`                       | CPU for manually added jobs in the generator GUI |
 
 
-#### `pv` — physical verification flow
+#### `example` — bundled demo flow
 
 
-| Key                 | Description                                                                      |
-| ------------------- | -------------------------------------------------------------------------------- |
-| `flow_name`         | Generated flow name (`PV`)                                                       |
-| `required_settings` | Keys required in `setting.sh`: `TOP_MODULE`, `MACHINE_QUEUE`, `MACHINE_CPU`      |
-| `paths.laker_dir`   | Laker directory (default `../LakerBZ`; override via `LAKER_DIR` in `setting.sh`) |
-| `paths.gds_dir`     | GDS directory (default `../GDS`; override via `GDS_DIR`)                         |
-| `paths.flow_dir`    | Shell script directory (default `../flow`; override via `FLOW_DIR`)              |
-| `paths.data_dir`    | Input data directory (default `../DATA`; override via `DATA_DIR`)                |
-| `scripts.*`         | Shell script filenames used by PV stage builders                                 |
-| `jobs.<name>`       | Per-job `inputs` / `outputs` path templates (edit I/O by job name)               |
-| `merge_flags`       | Maps `setting.sh` flags to merge scripts and GDS tags                            |
-
-
-#### `apr` — place-and-route flow
-
-
-| Key                     | Default                                              | Description                                           |
-| ----------------------- | ---------------------------------------------------- | ----------------------------------------------------- |
-| `flow_name`             | `APR`                                                | Generated flow name                                   |
-| `stage_name`            | `APR`                                                | Stage name in output JSON                             |
-| `task_name`             | `apr`                                                | Task name in output JSON                              |
-| `default_job`           | Default `command` / `inputs` / `outputs` (supports `{prev_output}`) |
-| `jobs.<stage>`          | Optional per-stage I/O overrides (e.g. first stage `inputs: []`)    |
-| `stages_before_current` | `01_floorplan`, `02_prects_opt`, `03_cts_concurrent` | APR stages always included                            |
-| `current_stage`         | `04_postcts_opt`                                     | Included only when `APR_IS_CURRENT=1` in `setting.sh` |
-| `stages_after_current`  | `05_route.tcl`, `06_postroute_opt`                   | Stages after CTS                                      |
-| `default_queue`         | `tpdsd1`                                             | Fallback when `MACHINE_QUEUE` is absent               |
-| `default_cpu`           | `4`                                                  | Fallback when `MACHINE_CPU` is absent                 |
+| Key                 | Default                                              | Description                                      |
+| ------------------- | ---------------------------------------------------- | ------------------------------------------------ |
+| `flow_name`         | `example`                                            | Generated flow name                              |
+| `main_stages`       | `FLOOR_PLAN`, `PLACE`, `CTS`, `ROUTE`                | Main chain stages (each gains a `Q_*` side job)  |
+| `quality_prefix`    | `Q_`                                                 | Prefix for quality-check job names               |
+| `script_dir`        | `example_flow`                                       | Directory containing dummy `.csh` scripts        |
+| `out_dir`           | `example_flow/out`                                   | Directory for `.done` marker outputs             |
+| `command_template`  | `./{script_dir}/{job_name}.csh`                      | Per-job command template                         |
+| `output_template`   | `{out_dir}/{job_name}.done`                          | Per-job output path template                     |
+| `default_queue`     | `tpdsd1`                                             | Fallback when `MACHINE_QUEUE` is absent          |
+| `default_cpu`       | `1`                                                  | Fallback when `MACHINE_CPU` is absent            |
 
 
 #### `gui` — window geometry
@@ -266,20 +241,16 @@ cfg = get_config(reload=True)
 | `WINFLOW_GENERATOR_DEFAULT_QUEUE` | `generator.default_queue` | string                          |
 | `WINFLOW_GENERATOR_POLL_INTERVAL` | `generator.poll_interval` | int                             |
 | `WINFLOW_GENERATOR_DEFAULT_CPU`   | `generator.default_cpu`   | int                             |
-| `WINFLOW_PV_LAKER_DIR`            | `pv.paths.laker_dir`      | string                          |
-| `WINFLOW_PV_GDS_DIR`              | `pv.paths.gds_dir`        | string                          |
-| `WINFLOW_PV_FLOW_DIR`             | `pv.paths.flow_dir`       | string                          |
-| `WINFLOW_PV_DATA_DIR`             | `pv.paths.data_dir`       | string                          |
-| `WINFLOW_APR_DEFAULT_QUEUE`       | `apr.default_queue`       | string                          |
-| `WINFLOW_APR_DEFAULT_CPU`         | `apr.default_cpu`         | string                          |
+| `WINFLOW_EXAMPLE_DEFAULT_QUEUE`   | `example.default_queue`   | string                          |
+| `WINFLOW_EXAMPLE_DEFAULT_CPU`     | `example.default_cpu`     | string                          |
 
 
 Example:
 
 ```bash
 export WINFLOW_RUNNER_DEFAULT_QUEUE=short
-export WINFLOW_PV_DATA_DIR=/proj/chip/DATA
-python flow_runner_core.py
+export WINFLOW_EXAMPLE_DEFAULT_CPU=2
+python -m winflow.runner
 ```
 
 ## Architecture
@@ -291,7 +262,7 @@ flowchart TB
     subgraph config [Configuration Layer]
         JSON[config.json]
         ENV[WINFLOW_* env vars]
-        WC[winflow_config.get_config]
+        WC[winflow.config.get_config]
         JSON --> WC
         ENV --> WC
     end
@@ -326,12 +297,11 @@ flowchart TB
 
 | Pattern                 | Where                                           | Purpose                                                                                             |
 | ----------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Registry + Strategy** | `flow_generator/core/registry.py`               | `@register("pv")` decorates `FlowBuilder` subclasses; `get_builder(name)` returns the right builder |
-| **BuildContext**        | `flow_generator/core/context.py`                | Passes `settings`, `blocks`, and file paths into builders without global state                      |
-| **Stage decomposition** | `flow_generator/flows/*/stages/`                | Each stage is a pure function returning a `Stage` dict                                              |
-| **Factory**             | `create_flow_runner()` in `flow_runner_core.py` | Wires `FlowLogger`, `FlowValidator`, and `LSFJobManager`                                            |
-| **Document model**      | `flow_generator/gui/document.py`                | Editable `FlowDocument` with canvas positions, converted to runner-compatible JSON                  |
-| **Shared DAG**          | `flow_graph.py`                                 | `parents` / `children` edges, annotation helpers, and layer layout for both GUIs |
+| **Registry + Strategy** | `winflow.generator.core.registry`               | `@register("example")` decorates `FlowBuilder` subclasses; `get_builder(name)` returns the right builder |
+| **BuildContext**        | `winflow.generator.core.context`                | Passes `settings`, `blocks`, and file paths into builders without global state                      |
+| **Factory**             | `create_flow_runner()` in `winflow.runner.core` | Wires `FlowLogger`, `FlowValidator`, and `LSFJobManager`                                            |
+| **Document model**      | `winflow.generator.editor.document`             | Editable `FlowDocument` with canvas positions, converted to runner-compatible JSON                  |
+| **Shared DAG**          | `winflow.graph`                                 | `parents` / `children` edges, annotation helpers, and layer layout for both GUIs |
 
 
 ### Execution model
@@ -363,21 +333,21 @@ flowchart LR
 
 ### Adding a new flow type
 
-1. Create a package under `flow_generator/flows/myflow/`:
+1. Create a package under `winflow/generator/flows/myflow/`:
   ```
-   flow_generator/flows/myflow/
+   winflow/generator/flows/myflow/
    ├── __init__.py
    ├── builder.py      # @register("myflow") class MyFlowBuilder(FlowBuilder)
    ├── config.py       # optional: domain config from BuildContext
    └── stages/         # pure functions returning Stage dicts
   ```
 2. Implement `validate_context()` and `build()` on your `FlowBuilder` subclass.
-3. Register by importing the module in `flow_generator/flows/__init__.py`:
+3. Register by importing the module in `winflow/generator/flows/__init__.py`:
   ```python
-   from flow_generator.flows import apr, pv, myflow  # noqa: F401
+   from winflow.generator.flows import example, myflow  # noqa: F401
   ```
 4. Add flow-specific defaults to `config.json` under a `myflow` section and read them via `get_config()`.
-5. Optionally add a GUI template in `flow_generator/gui/document.py`.
+5. Optionally add a GUI template in `winflow/generator/editor/document.py`.
 
 ## Flow configuration (`flow.json`)
 
@@ -413,24 +383,27 @@ Example (abbreviated):
 
 ```json
 {
-  "flow_name": "example_flow",
+  "flow_name": "example",
   "poll_interval": 20,
   "stages": [
     {
-      "name": "preprocessing",
+      "name": "FLOOR_PLAN",
       "tasks": [
         {
-          "name": "validate_inputs",
+          "name": "FLOOR_PLAN",
           "jobs": [
             {
-              "name": "check_data",
-              "command": "./example_flow/s1_t1_j1.sh",
+              "name": "FLOOR_PLAN",
+              "command": "./example_flow/FLOOR_PLAN.csh",
               "queue": "tpdsd1",
               "cpu": 1,
-              "inputs": ["example_flow/input.txt"],
-              "outputs": ["temp.txt"],
+              "inputs": [],
+              "outputs": ["example_flow/out/FLOOR_PLAN.done"],
               "parents": [],
-              "children": ["processing/task_1/process_part_1_1"]
+              "children": [
+                "FLOOR_PLAN/Q_FLOOR_PLAN/Q_FLOOR_PLAN",
+                "PLACE/PLACE/PLACE"
+              ]
             }
           ]
         }
@@ -445,94 +418,55 @@ Example (abbreviated):
 ### CLI
 
 ```bash
-python -m flow_generator [options]
+python -m winflow.generator [options]
 
 Options:
-  --flow FLOW       Flow type to generate (default: pv)
-  --setting PATH    Path to setting.sh (default: setting.sh)
-  --blocks PATH     Path to block_stream.list (default: block_stream.list)
+  --flow FLOW       Flow type to generate (default: example)
+  --setting PATH    Path to setting.sh (default: example_flow/setting.sh)
+  --blocks PATH     Path to block_stream.list (optional; unused by example)
   -o, --output PATH Output flow.json path (default: flow.json)
   --list            List registered flow types and exit
 ```
 
-Registered flow types: `pv`, `apr`.
+Registered flow types: `example`.
 
 ### `setting.sh` format
 
-csh-style `set` lines parsed by `flow_generator/parsers/setting_sh.py`:
+csh-style `set` lines parsed by `winflow/generator/parsers/setting_sh.py`:
 
 ```csh
-set TOP_MODULE = "chip_top"
+set DESIGN = "demo_chip"
 set MACHINE_QUEUE = "tpdsd1"
-set MACHINE_CPU = "4"
-set FLAG_DMF = "1"
-set APR_PREFIX = "chip"
-set APR_IS_CURRENT = "0"
+set MACHINE_CPU = "1"
+set MACHINE_HOST = ""
 ```
-
-PV-specific keys can also override paths: `LAKER_DIR`, `GDS_DIR`, `FLOW_DIR`, `DATA_DIR`.
-
-### `block_stream.list` format
-
-One block per line: `block_name workdir`
-
-```
-blk1 /work/design/blk1
-blk2 /work/design/blk2
-```
-
-### PV default flow jobs
-
-The generated PV flow includes optional jobs controlled by `setting.sh` flags. WinFlow schedules them from each job’s `parents` / `children` (seeded at generate time from task order and file links). Jobs with no unfinished parents may run in parallel regardless of stage/task tags.
-
-| Job | Flag | Command | Inputs | Output | Placement |
-| --- | ---- | ------- | ------ | ------ | --------- |
-| **SPI** | *(always)* | `../flow/run_spi.sh` | `{TOP_MODULE}.spi`, `../DATA/netlist.pg.v.gz` | `{TOP_MODULE}.cdl` | First stream-in stage (parallel with `sub_laker` or `laker_In`) |
-| **RCXT** | `FLAG_RCXT=1` | `../flow/run_rcxt.sh` | `../GDS/DM.gds` (Calibre DMF output) | `flag_starrc_done` | `streamOut_TOP` stage (parallel with `laker_topLib`) |
-| **LVS** | `FLAG_LVS=1` | `../flow/run_lvs.sh` | `hcell`, `lvs.calibre`, `layout.spi`, `../GDS/{final_top}.oas`, `../spi/{TOP_MODULE}.cdl` | `lvs.rep` | Post-`gds2oas` stage (parallel with DRC tasks) |
-
-#### Post-gds2oas DRC stage
-
-After `gds2oas` completes, a final verification stage is added:
-
-| Stage name | Condition |
-| ---------- | --------- |
-| **DRC** | `FLAG_DRC=1`, or both `FLAG_DRCBE=0` and `FLAG_DRCFE=0` |
-| **Verify** | `FLAG_DRCBE=1` and/or `FLAG_DRCFE=1` while `FLAG_DRC=0` |
-
-Tasks within that stage (typically independent roots after seeding, so they can run in parallel):
-
-| Task | Condition |
-| ---- | --------- |
-| Generic **DRC** (`run_drc DRC`) | Stage is named **DRC** |
-| **DRC_BE** | `FLAG_DRCBE=1` |
-| **DRC_FE** | `FLAG_DRCFE=1` |
-| **LVS** | `FLAG_LVS=1` |
-
-> **Note:** RCXT expects `DM.gds` from Calibre DMF. Enable `FLAG_DMF=1` and `FLAG_RCXT=1` when running RCXT.
 
 ### Generator GUI templates
 
 
-| Template  | Description                                                                   |
-| --------- | ----------------------------------------------------------------------------- |
-| **Blank** | Single stage/task/job scaffold for custom flows                               |
-| **PV**    | Physical verification flow from `setting.sh` and optional `block_stream.list` |
-| **APR**   | Place-and-route stage chain with optional prefix and `isCurrent` flag         |
+| Template    | Description                                                              |
+| ----------- | ------------------------------------------------------------------------ |
+| **Blank**   | Single stage/task/job scaffold for custom flows                          |
+| **example** | Demo chain `FLOOR_PLAN` → `PLACE` → `CTS` → `ROUTE` with `Q_*` side jobs |
 
 
 ## Bundled example flow
 
-The `example_flow/` directory contains a minimal demo pipeline (validation → parallel processing → merge). Scripts are referenced from a hand-written `flow.json` or can be used as a starting point for custom flows. After generate/export, jobs carry `parents` / `children` so parallel branches (e.g. `task_1` vs `task_2`) run when ready.
+The `example_flow/` directory contains dummy `.csh` scripts for the registered `example` generator. Each main stage writes `example_flow/out/{STAGE}.done`; each `Q_*` job checks the parent stage marker and writes its own `.done` file. The main chain does not wait on quality checks:
+
+```
+FLOOR_PLAN -> PLACE -> CTS -> ROUTE
+     |          |       |       |
+  Q_FLOOR_PLAN Q_PLACE Q_CTS  Q_ROUTE
+```
 
 
-| Stage          | Task            | Job              | What it does                                  |
-| -------------- | --------------- | ---------------- | --------------------------------------------- |
-| preprocessing  | validate_inputs | check_data       | Validates `input.txt`, writes `temp.txt`      |
-| processing     | task_1          | process_part_1_1 | Creates `output_1.txt`                        |
-| processing     | task_1          | process_part_1_2 | Appends to `output_1.txt`                     |
-| processing     | task_2          | process_part_2_1 | Creates `output_2.txt` (parallel with task_1) |
-| postprocessing | merge_results   | merge            | Merges outputs into `final_output.txt`        |
+| Stage      | Jobs                         | Command                              | Output                          |
+| ---------- | ---------------------------- | ------------------------------------ | ------------------------------- |
+| FLOOR_PLAN | `FLOOR_PLAN`, `Q_FLOOR_PLAN` | `./example_flow/{job}.csh`           | `example_flow/out/{job}.done`   |
+| PLACE      | `PLACE`, `Q_PLACE`           | `./example_flow/{job}.csh`           | `example_flow/out/{job}.done`   |
+| CTS        | `CTS`, `Q_CTS`               | `./example_flow/{job}.csh`           | `example_flow/out/{job}.done`   |
+| ROUTE      | `ROUTE`, `Q_ROUTE`           | `./example_flow/{job}.csh`           | `example_flow/out/{job}.done`   |
 
 
 ## Logging
@@ -563,7 +497,7 @@ The runner GUI **Reset Flow** button clears log files under both log directories
 Window icons use PNG under `assets/` via Tk `iconphoto` (works on Linux/X11). For a desktop launcher, copy `assets/winflow.desktop.in` to `~/.local/share/applications/winflow.desktop` and replace the absolute `Exec=` / `Icon=` paths.
 
 
-### Runner GUI (`flow_runner_gui.py`)
+### Runner GUI (Runner tab / `winflow.ui.runner`)
 
 
 | Control            | Action                                                                         |
@@ -575,15 +509,15 @@ Window icons use PNG under `assets/` via Tk `iconphoto` (works on Linux/X11). Fo
 | **Job Log tab**    | Tail active job logs; select a job from the dropdown                           |
 
 
-### Generator GUI (`flow_generator_gui.py`)
+### Generator GUI (Generator tab / `winflow.ui.generator`)
 
 
 | Control              | Action                                                    |
 | -------------------- | --------------------------------------------------------- |
-| **Add / Edit Job**   | Pick a predefined node from `flow_generator/node/*.json` (or blank), then edit |
+| **Add / Edit Job**   | Pick a predefined node from `winflow/generator/node/*.json` (or blank), then edit |
 | **Link / Unlink**    | Edit `parents` / `children`; auto-fills stage/task tags and file I/O when useful |
 | **Drag nodes**       | Arrange the canvas; auto-layout follows parent/child layers |
-| **Load Template**    | Load Blank, PV, or APR template with LSF resource options |
+| **Load Template**    | Load Blank or example template with LSF resource options |
 | **Export flow.json** | Write the current document as runnable JSON (keeps relation edits) |
 
 

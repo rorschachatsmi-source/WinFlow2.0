@@ -1,169 +1,197 @@
 {
-  "flow_name": "PV",
+  "flow_name": "example",
   "poll_interval": 20,
   "stages": [
     {
-      "name": "streamIn_APR",
+      "name": "FLOOR_PLAN",
       "tasks": [
         {
-          "name": "TOP_MODULE_streamIn_APR",
+          "name": "FLOOR_PLAN",
           "jobs": [
             {
-              "name": "06_postroute_opt",
-              "command": "./run_stage 06_postroute_opt",
+              "name": "FLOOR_PLAN",
+              "command": "./example_flow/FLOOR_PLAN.csh",
               "queue": "tpdsd1",
-              "cpu": 4,
+              "cpu": 1,
               "inputs": [],
               "outputs": [
-                "06_postroute_opt/DB/06_postroute_opt.enc.dat"
-              ]
-            },
-            {
-              "name": "laker_In",
-              "command": "../flow/bzgdsin_apr.sh",
-              "queue": "tpdsd1",
-              "cpu": 4,
-              "inputs": [
-                "../DATA/apr.gds.gz",
-                "06_postroute_opt/DB/06_postroute_opt.enc.dat"
+                "example_flow/out/FLOOR_PLAN.done"
               ],
-              "outputs": [
-                "../LakerBZ/TOP_MODULE_APR.blitz++"
+              "parents": [],
+              "children": [
+                "FLOOR_PLAN/Q_FLOOR_PLAN/Q_FLOOR_PLAN",
+                "PLACE/PLACE/PLACE"
               ]
             }
           ]
         },
         {
-          "name": "SPI",
+          "name": "Q_FLOOR_PLAN",
           "jobs": [
             {
-              "name": "SPI",
-              "command": "../flow/run_spi.sh",
+              "name": "Q_FLOOR_PLAN",
+              "command": "./example_flow/Q_FLOOR_PLAN.csh",
               "queue": "tpdsd1",
-              "cpu": 4,
+              "cpu": 1,
               "inputs": [
-                "TOP_MODULE.spi",
-                "../DATA/netlist.pg.v.gz",
-                "06_postroute_opt/DB/06_postroute_opt.enc.dat"
+                "example_flow/out/FLOOR_PLAN.done"
               ],
               "outputs": [
-                "../spi/TOP_MODULE.cdl"
-              ]
+                "example_flow/out/Q_FLOOR_PLAN.done"
+              ],
+              "parents": [
+                "FLOOR_PLAN/FLOOR_PLAN/FLOOR_PLAN"
+              ],
+              "children": []
             }
           ]
         }
       ]
     },
     {
-      "name": "streamOut_APR",
+      "name": "PLACE",
       "tasks": [
         {
-          "name": "TOP_MODULE_streamOut_APR",
+          "name": "PLACE",
           "jobs": [
             {
-              "name": "laker_Out",
-              "command": "../flow/bzgdsout_apr.sh",
+              "name": "PLACE",
+              "command": "./example_flow/PLACE.csh",
               "queue": "tpdsd1",
-              "cpu": 4,
+              "cpu": 1,
               "inputs": [
-                "../LakerBZ/TOP_MODULE_APR.blitz++"
+                "example_flow/out/FLOOR_PLAN.done"
               ],
               "outputs": [
-                "../GDS/TOP_MODULE_FULL.gds.gz"
+                "example_flow/out/PLACE.done"
+              ],
+              "parents": [
+                "FLOOR_PLAN/FLOOR_PLAN/FLOOR_PLAN"
+              ],
+              "children": [
+                "PLACE/Q_PLACE/Q_PLACE",
+                "CTS/CTS/CTS"
               ]
+            }
+          ]
+        },
+        {
+          "name": "Q_PLACE",
+          "jobs": [
+            {
+              "name": "Q_PLACE",
+              "command": "./example_flow/Q_PLACE.csh",
+              "queue": "tpdsd1",
+              "cpu": 1,
+              "inputs": [
+                "example_flow/out/PLACE.done"
+              ],
+              "outputs": [
+                "example_flow/out/Q_PLACE.done"
+              ],
+              "parents": [
+                "PLACE/PLACE/PLACE"
+              ],
+              "children": []
             }
           ]
         }
       ]
     },
     {
-      "name": "Merge",
+      "name": "CTS",
       "tasks": [
         {
-          "name": "laker_text",
+          "name": "CTS",
           "jobs": [
             {
-              "name": "laker_text",
-              "command": "../flow/laker_text.sh",
+              "name": "CTS",
+              "command": "./example_flow/CTS.csh",
               "queue": "tpdsd1",
-              "cpu": 4,
+              "cpu": 1,
               "inputs": [
-                "../LakerBZ/TOP_MODULE_APR.blitz++",
-                "../GDS/TOP_MODULE_FULL.gds.gz"
+                "example_flow/out/PLACE.done"
               ],
               "outputs": [
-                "../LakerBZ/create_text_from_APRgds.tcl"
+                "example_flow/out/CTS.done"
+              ],
+              "parents": [
+                "PLACE/PLACE/PLACE"
+              ],
+              "children": [
+                "CTS/Q_CTS/Q_CTS",
+                "ROUTE/ROUTE/ROUTE"
               ]
+            }
+          ]
+        },
+        {
+          "name": "Q_CTS",
+          "jobs": [
+            {
+              "name": "Q_CTS",
+              "command": "./example_flow/Q_CTS.csh",
+              "queue": "tpdsd1",
+              "cpu": 1,
+              "inputs": [
+                "example_flow/out/CTS.done"
+              ],
+              "outputs": [
+                "example_flow/out/Q_CTS.done"
+              ],
+              "parents": [
+                "CTS/CTS/CTS"
+              ],
+              "children": []
             }
           ]
         }
       ]
     },
     {
-      "name": "streamOut_TOP",
+      "name": "ROUTE",
       "tasks": [
         {
-          "name": "TOP_MODULE_streamOut_TOP",
+          "name": "ROUTE",
           "jobs": [
             {
-              "name": "laker_topLib",
-              "command": "../flow/laker_topLib.sh",
+              "name": "ROUTE",
+              "command": "./example_flow/ROUTE.csh",
               "queue": "tpdsd1",
-              "cpu": 4,
+              "cpu": 1,
               "inputs": [
-                "../LakerBZ/create_text_from_APRgds.tcl",
-                "../DATA/laker_topLib.tcl"
+                "example_flow/out/CTS.done"
               ],
               "outputs": [
-                "../LakerBZ/TOP_MODULE_LIB.blitz++"
-              ]
-            },
-            {
-              "name": "TOP_MODULE_Out",
-              "command": "../flow/bzgdsout_top.sh",
-              "queue": "tpdsd1",
-              "cpu": 4,
-              "inputs": [
-                "../LakerBZ/TOP_MODULE_LIB.blitz++",
-                "../GDS/TOP_MODULE_FULL.gds.gz"
+                "example_flow/out/ROUTE.done"
               ],
-              "outputs": [
-                "../GDS/TOP_MODULE.gds.gz"
-              ]
-            },
-            {
-              "name": "gds2oas",
-              "command": "../flow/gds2oas.sh",
-              "queue": "tpdsd1",
-              "cpu": 4,
-              "inputs": [
-                "../GDS/TOP_MODULE.gds.gz"
+              "parents": [
+                "CTS/CTS/CTS"
               ],
-              "outputs": [
-                "../GDS/TOP_MODULE.oas"
+              "children": [
+                "ROUTE/Q_ROUTE/Q_ROUTE"
               ]
             }
           ]
-        }
-      ]
-    },
-    {
-      "name": "DRC",
-      "tasks": [
+        },
         {
-          "name": "DRC",
+          "name": "Q_ROUTE",
           "jobs": [
             {
-              "name": "DRC",
-              "command": "../flow/run_drc DRC",
+              "name": "Q_ROUTE",
+              "command": "./example_flow/Q_ROUTE.csh",
               "queue": "tpdsd1",
-              "cpu": 4,
+              "cpu": 1,
               "inputs": [
-                "../GDS/TOP_MODULE.oas"
+                "example_flow/out/ROUTE.done"
               ],
               "outputs": [
-                "DRC.rep"
-              ]
+                "example_flow/out/Q_ROUTE.done"
+              ],
+              "parents": [
+                "ROUTE/ROUTE/ROUTE"
+              ],
+              "children": []
             }
           ]
         }

@@ -5,7 +5,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from flow_runner_core import (
+from winflow.runner.core import (
     FlowLogger,
     FlowRunner,
     FlowValidator,

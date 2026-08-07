@@ -6,9 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from winflow_config import get_config, load_config, reset_config
-from winflow_config.loader import merge_dataclass
-from winflow_config.models import AppConfig, RunnerConfig
+from winflow.config import get_config, load_config, reset_config
+from winflow.config.loader import merge_dataclass
+from winflow.config.models import AppConfig, RunnerConfig
 
 
 class TestWinflowConfig(unittest.TestCase):
@@ -23,8 +23,9 @@ class TestWinflowConfig(unittest.TestCase):
         loaded = load_config(config_path)
         self.assertEqual(loaded.runner.default_queue, "tpdsd1")
         self.assertEqual(loaded.runner.poll_interval, 20)
-        self.assertEqual(loaded.generator.default_cpu, 4)
-        self.assertEqual(loaded.pv.paths.data_dir, "../DATA")
+        self.assertEqual(loaded.generator.default_cpu, 1)
+        self.assertEqual(loaded.example.flow_name, "example")
+        self.assertEqual(loaded.example.main_stages[0], "FLOOR_PLAN")
 
     def test_merge_dataclass_overrides_nested_values(self):
         base = AppConfig()

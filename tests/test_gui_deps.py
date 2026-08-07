@@ -2,9 +2,8 @@
 
 import unittest
 
-from flow_generator.core.models import make_job, make_stage, make_task
-from flow_generator.flows.apr.builder import build_apr_stage
-from flow_generator.gui.deps import (
+from winflow.generator.core.models import make_job, make_stage, make_task
+from winflow.generator.editor.deps import (
     cleanup_unused_dummy_outputs,
     dummy_output_for,
     get_file_parent_keys,
@@ -15,19 +14,43 @@ from flow_generator.gui.deps import (
     unlink_jobs,
     would_create_cycle,
 )
-from flow_generator.gui.document import FlowDocument, _job_key
-from flow_generator.gui.graph import build_job_graph
+from winflow.generator.editor.document import FlowDocument, _job_key
+from winflow.generator.editor.graph import build_job_graph
+
+
+def _chain_doc(count: int = 5) -> FlowDocument:
+    """Linear job chain in one stage/task — used to exercise link/unlink."""
+    jobs = []
+    prev_out = None
+    for i in range(count):
+        name = f"job_{i}"
+        outputs = [f"out/{name}.done"]
+        jobs.append(
+            make_job(
+                name,
+                f"./run {name}",
+                [prev_out] if prev_out else [],
+                outputs,
+                "q",
+                1,
+            )
+        )
+        prev_out = outputs[0]
+    return FlowDocument(
+        flow_name="demo",
+        stages=[make_stage("stage", [make_task("task", jobs)])],
+    )
 
 
 class TestJobDeps(unittest.TestCase):
-    def _apr_doc(self) -> FlowDocument:
-        return FlowDocument(flow_name="APR", stages=[build_apr_stage(prefix="top")])
+    def _chain_doc(self) -> FlowDocument:
+        return _chain_doc()
 
     def test_link_and_unlink_jobs(self):
-        doc = self._apr_doc()
+        doc = self._chain_doc()
         jobs = [job["name"] for _s, _t, job in doc.iter_jobs()]
-        parent = _job_key("APR", "apr", jobs[0])
-        child = _job_key("APR", "apr", jobs[1])
+        parent = _job_key("stage", "task", jobs[0])
+        child = _job_key("stage", "task", jobs[1])
 
         err, child, _notes = link_jobs(doc, parent, child)
         self.assertIsNone(err)
@@ -35,23 +58,23 @@ class TestJobDeps(unittest.TestCase):
         self.assertIn(parent, get_file_parent_keys(doc, child))
         parent_out = doc.get_job(parent)[2]["outputs"][0]
         self.assertIn(parent_out, doc.get_job(child)[2]["inputs"])
-        self.assertIn("APR/apr/" + jobs[1], doc.get_job(parent)[2]["children"])
+        self.assertIn("stage/task/" + jobs[1], doc.get_job(parent)[2]["children"])
 
         child, _notes = unlink_jobs(doc, parent, child)
         self.assertNotIn(parent, get_parent_keys(doc, child))
         self.assertNotIn(parent, get_file_parent_keys(doc, child))
 
     def test_set_job_parents_multiple(self):
-        doc = self._apr_doc()
+        doc = self._chain_doc()
         names = [job["name"] for _s, _t, job in doc.iter_jobs()]
-        j0, j1, j2 = [_job_key("APR", "apr", n) for n in names[:3]]
+        j0, j1, j2 = [_job_key("stage", "task", n) for n in names[:3]]
         self.assertIsNone(set_job_parents(doc, j2, [j0, j1]))
         parents = get_parent_keys(doc, j2)
         self.assertEqual(set(parents), {j0, j1})
         self.assertEqual(set(get_file_parent_keys(doc, j2)), {j0, j1})
 
     def test_rejects_cycle(self):
-        from flow_graph import annotate_job_relations
+        from winflow.graph import annotate_job_relations
 
         doc = FlowDocument(
             stages=[
@@ -166,7 +189,7 @@ class TestJobDeps(unittest.TestCase):
         self.assertIn(dummy, doc.get_job(b)[2]["inputs"])
 
     def test_unlink_breaks_task_order_without_file_dep(self):
-        from flow_graph import annotate_job_relations
+        from winflow.graph import annotate_job_relations
 
         doc = FlowDocument(
             stages=[
@@ -286,10 +309,10 @@ class TestJobDeps(unittest.TestCase):
         self.assertLess(located_b[2], located_a[2])
 
     def test_graph_reflects_manual_link(self):
-        doc = self._apr_doc()
+        doc = self._chain_doc()
         names = [job["name"] for job in doc.stages[0]["tasks"][0]["jobs"]]
-        parent = _job_key("APR", "apr", names[0])
-        child = _job_key("APR", "apr", names[2])
+        parent = _job_key("stage", "task", names[0])
+        child = _job_key("stage", "task", names[2])
         err, child, _notes = link_jobs(doc, parent, child)
         self.assertIsNone(err)
         graph = build_job_graph(doc)

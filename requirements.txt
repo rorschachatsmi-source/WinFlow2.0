@@ -2,5 +2,7 @@
 # Requires: Python 3.9.2 or newer (Tkinter for GUIs).
 #
 # Install nothing via pip. Run with:
-#   python3.9 flow_runner_core.py flow.json
-#   python3.9 winflow_gui.py
+#   python winflow_gui.py
+#   python -m winflow
+#   python -m winflow.runner flow.json
+#   python -m winflow.generator --flow example -o flow.json

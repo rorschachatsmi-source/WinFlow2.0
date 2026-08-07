@@ -1,21 +1,21 @@
-"""Tests for flow_generator GUI document helpers."""
+"""Tests for winflow.generator GUI document helpers."""
 
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from flow_generator.core.models import make_flow, make_job, make_stage, make_task
-from flow_generator.core.io import write_flow
-from flow_generator.gui.document import (
+from winflow.generator.core.models import make_flow, make_job, make_stage, make_task
+from winflow.generator.core.io import write_flow
+from winflow.generator.editor.document import (
     FlowDocument,
     TemplateOptions,
     _job_key,
     apply_template,
     blank_template,
     document_to_flow,
+    example_template,
     flow_to_document,
-    pv_template,
 )
 
 
@@ -56,30 +56,28 @@ class TestFlowDocument(unittest.TestCase):
         doc = blank_template()
         job = next(doc.iter_jobs())[2]
         self.assertEqual(job["queue"], "tpdsd1")
-        self.assertEqual(job["cpu"], 4)
+        self.assertEqual(job["cpu"], 1)
         self.assertNotIn("machine", job)
 
-    def test_pv_template_without_references(self):
-        doc = pv_template()
+    def test_example_template_without_references(self):
+        doc = example_template()
         stage_names = [stage["name"] for stage in doc.stages]
-        self.assertIn("Merge", stage_names)
-        self.assertIn("streamOut_TOP", stage_names)
+        self.assertEqual(stage_names, ["FLOOR_PLAN", "PLACE", "CTS", "ROUTE"])
         for _s, _t, job in doc.iter_jobs():
             self.assertEqual(job.get("queue"), "tpdsd1")
-            self.assertEqual(job.get("cpu"), 4)
+            self.assertEqual(job.get("cpu"), 1)
 
-    def test_pv_template_applies_custom_resources(self):
+    def test_example_template_applies_custom_resources(self):
         opts = TemplateOptions(queue="myqueue", machine="host1 host2", cpu=8)
-        doc = pv_template(opts)
+        doc = example_template(opts)
         for _s, _t, job in doc.iter_jobs():
             self.assertEqual(job.get("queue"), "myqueue")
             self.assertEqual(job.get("cpu"), 8)
             self.assertEqual(job.get("machine"), "host1 host2")
 
-    def test_pv_template_with_setting_file(self):
-        content = '\n'.join(
+    def test_example_template_with_setting_file(self):
+        content = "\n".join(
             [
-                'set TOP_MODULE = "chip_top"',
                 'set MACHINE_QUEUE = "old_queue"',
                 'set MACHINE_CPU = "2"',
             ]
@@ -87,7 +85,7 @@ class TestFlowDocument(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             setting = Path(tmp) / "setting.sh"
             setting.write_text(content, encoding="utf-8")
-            doc = pv_template(TemplateOptions(setting_path=setting, queue="tpdsd1", cpu=4))
+            doc = example_template(TemplateOptions(setting_path=setting, queue="tpdsd1", cpu=1))
         queues = {job.get("queue") for _s, _t, job in doc.iter_jobs()}
         self.assertEqual(queues, {"tpdsd1"})
 

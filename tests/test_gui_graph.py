@@ -2,9 +2,9 @@
 
 import unittest
 
-from flow_generator.core.models import make_flow, make_job, make_stage, make_task
-from flow_generator.gui.document import FlowDocument, _job_key, flow_to_document
-from flow_generator.gui.graph import build_job_graph
+from winflow.generator.core.models import make_flow, make_job, make_stage, make_task
+from winflow.generator.editor.document import FlowDocument, _job_key, flow_to_document
+from winflow.generator.editor.graph import build_job_graph
 
 
 class TestJobGraph(unittest.TestCase):
@@ -76,14 +76,19 @@ class TestJobGraph(unittest.TestCase):
         self.assertTrue(any(src == j1 and dst == j2 for src, dst, _ in graph.edges))
 
     def test_position_changes_preserve_job_order_and_edges(self):
-        from flow_generator.flows.apr.builder import build_apr_stage
-
-        stage = build_apr_stage(prefix="top", is_current=True)
-        doc = FlowDocument(flow_name="APR", stages=[stage])
+        jobs = []
+        prev = None
+        for i in range(6):
+            name = f"job_{i}"
+            out = f"out/{name}.done"
+            jobs.append(make_job(name, f"./run {name}", [prev] if prev else [], [out], "q", 1))
+            prev = out
+        stage = make_stage("stage", [make_task("task", jobs)])
+        doc = FlowDocument(flow_name="demo", stages=[stage])
         original_names = [job["name"] for job in stage["tasks"][0]["jobs"]]
         graph_before = build_job_graph(doc)
 
-        keys = [_job_key("APR", "apr", name) for name in original_names]
+        keys = [_job_key("stage", "task", name) for name in original_names]
         for index, key in enumerate(keys):
             doc.positions[key] = (500 - index * 80, index * 120)
 

@@ -2,22 +2,18 @@
 
 import unittest
 
-from flow_generator.core.builder import FlowBuilder
-from flow_generator.core.context import BuildContext
-from flow_generator.core.models import Flow, make_flow
-from flow_generator.core.registry import get_builder, list_flows, register
-from flow_generator.flows import apr, pv  # noqa: F401
+from winflow.generator.core.builder import FlowBuilder
+from winflow.generator.core.context import BuildContext
+from winflow.generator.core.models import Flow, make_flow
+from winflow.generator.core.registry import get_builder, list_flows, register
+from winflow.generator.flows import example  # noqa: F401
 
 
 class TestRegistry(unittest.TestCase):
-    def test_pv_is_registered(self):
-        self.assertIn("pv", list_flows())
-        self.assertEqual(get_builder("pv").flow_type, "pv")
-        self.assertEqual(get_builder("PV").flow_type, "pv")
-
-    def test_apr_is_registered(self):
-        self.assertIn("apr", list_flows())
-        self.assertEqual(get_builder("apr").flow_type, "apr")
+    def test_example_is_registered(self):
+        self.assertIn("example", list_flows())
+        self.assertEqual(get_builder("example").flow_type, "example")
+        self.assertEqual(get_builder("EXAMPLE").flow_type, "example")
 
     def test_unknown_flow_raises_key_error(self):
         with self.assertRaises(KeyError):

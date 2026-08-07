@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 import tempfile
 
-from job_log_io import is_job_log_noise, read_file_tail_lines, read_lines_before
+from winflow.runner.job_log_io import is_job_log_noise, read_file_tail_lines, read_lines_before
 
 
 class TestJobLogIo(unittest.TestCase):

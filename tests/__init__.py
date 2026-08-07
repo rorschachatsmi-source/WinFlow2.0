@@ -1,1 +1,1 @@
-"""Unit tests for flow_generator."""
+"""Unit tests for WinFlow."""
