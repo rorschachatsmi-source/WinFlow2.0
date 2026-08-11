@@ -11,7 +11,7 @@
             {
               "name": "CTS",
               "command": "./example_flow/CTS.csh",
-              "queue": "tpdsd1",
+              "queue": "normal",
               "cpu": 1,
               "inputs": [],
               "outputs": [

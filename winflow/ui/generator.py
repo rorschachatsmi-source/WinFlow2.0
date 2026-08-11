@@ -5,7 +5,7 @@ winflow.ui.generator
 Visual editor for WinFlow flow.json documents.
 
 - Drag job nodes on a canvas to arrange and reorder within a task
-- Load templates (Blank, example) with optional setting.sh
+- Load templates (Blank + registered flows) with optional setting.sh
 - Export a runnable flow.json in one click
 """
 
@@ -31,6 +31,7 @@ from winflow.generator.editor.document import (
     auto_layout_all,
     document_to_flow,
     flow_to_document,
+    list_templates,
 )
 from winflow.generator.editor.graph import JobGraph, build_job_graph
 from winflow.generator.editor.nodes import list_nodes_by_flow, load_node, node_dir, node_summary
@@ -823,6 +824,7 @@ class TemplateLoadDialog(tk.Toplevel):
         self.result: Optional[TemplateOptions] = None
 
         self.setting_path = tk.StringVar()
+        self.yml_path = tk.StringVar()
         gen_cfg = get_config().generator
         self.queue = tk.StringVar(value=gen_cfg.default_queue)
         self.machine = tk.StringVar(value="")
@@ -862,11 +864,30 @@ class TemplateLoadDialog(tk.Toplevel):
             style="Muted.TLabel",
         ).grid(row=3, column=1, sticky="w", padx=(8, 0))
         res_frame.columnconfigure(1, weight=1)
-
-        if self.template_name in ("example", "example_flow"):
+        if self.template_name == "ithome":
             opts_frame = ttk.LabelFrame(
                 outer,
-                text=" Example reference files (optional) ",
+                text=" Reference files (optional) ",
+                style="Card.TLabelframe",
+                padding=10,
+            )
+            opts_frame.pack(fill=tk.X, pady=(0, 4))
+            ttk.Label(
+                opts_frame,
+                text="Read setting from yml.",
+                style="Muted.TLabel",
+                wraplength=400,
+            ).pack(anchor="w", pady=(0, 8))
+            self._file_row(
+                opts_frame,
+                "ithome.yml",
+                self.yml_path,
+                [("YAML", "*.yml"), ("All", "*.*")],
+            )
+        elif self.template_name != "blank":
+            opts_frame = ttk.LabelFrame(
+                outer,
+                text=" Reference files (optional) ",
                 style="Card.TLabelframe",
                 padding=10,
             )
@@ -883,7 +904,7 @@ class TemplateLoadDialog(tk.Toplevel):
                 self.setting_path,
                 [("Shell settings", "*.sh"), ("All", "*.*")],
             )
-
+        
         btn_row = ttk.Frame(outer, style="Card.TFrame")
         btn_row.pack(fill=tk.X, pady=(16, 0))
         _flat_button(btn_row, "Cancel", self._cancel).pack(side=tk.RIGHT, padx=(8, 0))
@@ -1269,12 +1290,13 @@ class FlowGeneratorPanel(tk.Frame):
         tk.Label(
             tools, text="Template", bg=COLORS["panel"], fg=COLORS["muted"], font=FONTS["hint"]
         ).pack(side=tk.LEFT)
+        template_values = list_templates()
         ttk.Combobox(
             tools,
             textvariable=self.template_var,
-            values=["blank", "example"],
+            values=template_values,
             state="readonly",
-            width=8,
+            width=max(8, max((len(name) for name in template_values), default=8)),
             style="Gen.TCombobox",
         ).pack(side=tk.LEFT, padx=(6, 8))
 

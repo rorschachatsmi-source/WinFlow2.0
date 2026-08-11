@@ -11,7 +11,7 @@
             {
               "name": "PLACE",
               "command": "./example_flow/PLACE.csh",
-              "queue": "tpdsd1",
+              "queue": "normal",
               "cpu": 1,
               "inputs": [],
               "outputs": [

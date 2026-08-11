@@ -5,7 +5,7 @@
     "session_log_file": "logs/flow_runner.log",
     "job_log_dir": "log",
     "poll_interval": 20,
-    "default_queue": "tpdsd1",
+    "default_queue": "normal",
     "default_cpu": 4,
     "logger_name": "FlowRunner",
     "kill_poll_ms": 15000,
@@ -30,7 +30,7 @@
     "default_blocks_file": "block_stream.list",
     "default_output_file": "flow.json",
     "poll_interval": 20,
-    "default_queue": "tpdsd1",
+    "default_queue": "normal",
     "default_cpu": 1,
     "blank_flow_name": "custom_flow",
     "new_job_cpu": 1
@@ -43,7 +43,7 @@
     "out_dir": "example_flow/out",
     "command_template": "./{script_dir}/{job_name}.csh",
     "output_template": "{out_dir}/{job_name}.done",
-    "default_queue": "tpdsd1",
+    "default_queue": "normal",
     "default_cpu": "1"
   },
   "gui": {

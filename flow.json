@@ -1,195 +1,135 @@
 {
-  "flow_name": "example",
+  "flow_name": "ithome",
   "poll_interval": 20,
   "stages": [
     {
-      "name": "FLOOR_PLAN",
+      "name": "IT_1",
       "tasks": [
         {
-          "name": "FLOOR_PLAN",
+          "name": "IT_1",
           "jobs": [
             {
-              "name": "FLOOR_PLAN",
-              "command": "./example_flow/FLOOR_PLAN.csh",
-              "queue": "tpdsd1",
+              "name": "IT_1",
+              "command": "./ithome_flow/IT_1.csh",
+              "queue": "normal",
               "cpu": 1,
               "inputs": [],
               "outputs": [
-                "example_flow/out/FLOOR_PLAN.done"
+                "ithome_flow/out/IT_1.done"
               ],
               "parents": [],
               "children": [
-                "FLOOR_PLAN/Q_FLOOR_PLAN/Q_FLOOR_PLAN",
-                "PLACE/PLACE/PLACE"
+                "IT_3/IT_3/IT_3"
               ]
-            }
-          ]
-        },
-        {
-          "name": "Q_FLOOR_PLAN",
-          "jobs": [
-            {
-              "name": "Q_FLOOR_PLAN",
-              "command": "./example_flow/Q_FLOOR_PLAN.csh",
-              "queue": "tpdsd1",
-              "cpu": 1,
-              "inputs": [
-                "example_flow/out/FLOOR_PLAN.done"
-              ],
-              "outputs": [
-                "example_flow/out/Q_FLOOR_PLAN.done"
-              ],
-              "parents": [
-                "FLOOR_PLAN/FLOOR_PLAN/FLOOR_PLAN"
-              ],
-              "children": []
             }
           ]
         }
       ]
     },
     {
-      "name": "PLACE",
+      "name": "IT_2",
       "tasks": [
         {
-          "name": "PLACE",
+          "name": "IT_2",
           "jobs": [
             {
-              "name": "PLACE",
-              "command": "./example_flow/PLACE.csh",
-              "queue": "tpdsd1",
+              "name": "IT_2",
+              "command": "./ithome_flow/IT_2.csh",
+              "queue": "normal",
               "cpu": 1,
-              "inputs": [
-                "example_flow/out/FLOOR_PLAN.done"
-              ],
+              "inputs": [],
               "outputs": [
-                "example_flow/out/PLACE.done"
+                "ithome_flow/out/IT_2.done"
               ],
-              "parents": [
-                "FLOOR_PLAN/FLOOR_PLAN/FLOOR_PLAN"
-              ],
+              "parents": [],
               "children": [
-                "PLACE/Q_PLACE/Q_PLACE",
-                "CTS/CTS/CTS"
+                "IT4/IT4/IT4"
               ]
-            }
-          ]
-        },
-        {
-          "name": "Q_PLACE",
-          "jobs": [
-            {
-              "name": "Q_PLACE",
-              "command": "./example_flow/Q_PLACE.csh",
-              "queue": "tpdsd1",
-              "cpu": 1,
-              "inputs": [
-                "example_flow/out/PLACE.done"
-              ],
-              "outputs": [
-                "example_flow/out/Q_PLACE.done"
-              ],
-              "parents": [
-                "PLACE/PLACE/PLACE"
-              ],
-              "children": []
             }
           ]
         }
       ]
     },
     {
-      "name": "CTS",
+      "name": "IT_3",
       "tasks": [
         {
-          "name": "CTS",
+          "name": "IT_3",
           "jobs": [
             {
-              "name": "CTS",
-              "command": "./example_flow/CTS.csh",
-              "queue": "tpdsd1",
+              "name": "IT_3",
+              "command": "./ithome_flow/IT_3.csh",
+              "queue": "normal",
               "cpu": 1,
               "inputs": [
-                "example_flow/out/PLACE.done"
+                "ithome_flow/out/IT_1.done"
               ],
               "outputs": [
-                "example_flow/out/CTS.done"
+                "ithome_flow/out/IT_3.done"
               ],
               "parents": [
-                "PLACE/PLACE/PLACE"
+                "IT_1/IT_1/IT_1"
               ],
               "children": [
-                "CTS/Q_CTS/Q_CTS",
-                "ROUTE/ROUTE/ROUTE"
+                "IT4/IT4/IT4",
+                "IT_5/IT_5/IT_5"
               ]
-            }
-          ]
-        },
-        {
-          "name": "Q_CTS",
-          "jobs": [
-            {
-              "name": "Q_CTS",
-              "command": "./example_flow/Q_CTS.csh",
-              "queue": "tpdsd1",
-              "cpu": 1,
-              "inputs": [
-                "example_flow/out/CTS.done"
-              ],
-              "outputs": [
-                "example_flow/out/Q_CTS.done"
-              ],
-              "parents": [
-                "CTS/CTS/CTS"
-              ],
-              "children": []
             }
           ]
         }
       ]
     },
     {
-      "name": "ROUTE",
+      "name": "IT4",
       "tasks": [
         {
-          "name": "ROUTE",
+          "name": "IT4",
           "jobs": [
             {
-              "name": "ROUTE",
-              "command": "./example_flow/ROUTE.csh",
-              "queue": "tpdsd1",
+              "name": "IT4",
+              "command": "./ithome_flow/IT4.csh",
+              "queue": "normal",
               "cpu": 1,
               "inputs": [
-                "example_flow/out/CTS.done"
+                "ithome_flow/out/IT_3.done",
+                "ithome_flow/out/IT_2.done"
               ],
               "outputs": [
-                "example_flow/out/ROUTE.done"
+                "ithome_flow/out/IT4.done"
               ],
               "parents": [
-                "CTS/CTS/CTS"
+                "IT_3/IT_3/IT_3",
+                "IT_2/IT_2/IT_2"
               ],
               "children": [
-                "ROUTE/Q_ROUTE/Q_ROUTE"
+                "IT_5/IT_5/IT_5"
               ]
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "name": "IT_5",
+      "tasks": [
         {
-          "name": "Q_ROUTE",
+          "name": "IT_5",
           "jobs": [
             {
-              "name": "Q_ROUTE",
-              "command": "./example_flow/Q_ROUTE.csh",
-              "queue": "tpdsd1",
+              "name": "IT_5",
+              "command": "./ithome_flow/IT_5.csh",
+              "queue": "normal",
               "cpu": 1,
               "inputs": [
-                "example_flow/out/ROUTE.done"
+                "ithome_flow/out/IT_3.done",
+                "ithome_flow/out/IT4.done"
               ],
               "outputs": [
-                "example_flow/out/Q_ROUTE.done"
+                "ithome_flow/out/IT_5.done"
               ],
               "parents": [
-                "ROUTE/ROUTE/ROUTE"
+                "IT_3/IT_3/IT_3",
+                "IT4/IT4/IT4"
               ],
               "children": []
             }

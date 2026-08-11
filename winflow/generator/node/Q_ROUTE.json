@@ -11,7 +11,7 @@
             {
               "name": "Q_ROUTE",
               "command": "./example_flow/Q_ROUTE.csh",
-              "queue": "tpdsd1",
+              "queue": "normal",
               "cpu": 1,
               "inputs": [
                 "example_flow/out/ROUTE.done"

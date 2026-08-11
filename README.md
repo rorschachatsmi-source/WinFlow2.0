@@ -32,7 +32,7 @@ Run all commands from the **repository root** so relative paths in `flow.json` r
 
 ### 1. Configure site defaults
 
-Edit `config.json` at the project root. At minimum, set `runner.default_queue` and `generator.default_queue` to an LSF queue available on your cluster (the bundled default is `tpdsd1`).
+Edit `config.json` at the project root. At minimum, set `runner.default_queue` and `generator.default_queue` to an LSF queue available on your cluster (the bundled default is `normal`).
 
 ```json
 {
@@ -160,7 +160,7 @@ cfg = get_config(reload=True)
 | `session_log_file`        | `logs/flow_runner.log` | CLI session log path                                                             |
 | `job_log_dir`             | `log`                  | Per-job LSF stdout/stderr directory                                              |
 | `poll_interval`           | `20`                   | Seconds between `bjobs` polls (also used when `flow.json` omits `poll_interval`) |
-| `default_queue`           | `tpdsd1`               | LSF queue when a job has no `queue` field                                        |
+| `default_queue`           | `normal`               | LSF queue when a job has no `queue` field                                        |
 | `default_cpu`             | `4`                    | CPU count when a job has no `cpu` field                                          |
 | `logger_name`             | `FlowRunner`           | Python logger name                                                               |
 | `kill_poll_ms`            | `15000`                | Milliseconds between kill-status checks in runner GUI                            |
@@ -194,7 +194,7 @@ cfg = get_config(reload=True)
 | `default_blocks_file`  | `block_stream.list`       | Optional block list path (unused by example)     |
 | `default_output_file`  | `flow.json`               | Default output path                              |
 | `poll_interval`        | `20`                      | `poll_interval` written into generated flows     |
-| `default_queue`        | `tpdsd1`                  | Default queue for templates and new jobs         |
+| `default_queue`        | `normal`                  | Default queue for templates and new jobs         |
 | `default_cpu`          | `1`                       | Default CPU for templates                        |
 | `blank_flow_name`      | `custom_flow`             | Flow name for the Blank template                 |
 | `new_job_cpu`          | `1`                       | CPU for manually added jobs in the generator GUI |
@@ -212,7 +212,7 @@ cfg = get_config(reload=True)
 | `out_dir`           | `example_flow/out`                                   | Directory for `.done` marker outputs             |
 | `command_template`  | `./{script_dir}/{job_name}.csh`                      | Per-job command template                         |
 | `output_template`   | `{out_dir}/{job_name}.done`                          | Per-job output path template                     |
-| `default_queue`     | `tpdsd1`                                             | Fallback when `MACHINE_QUEUE` is absent          |
+| `default_queue`     | `normal`                                             | Fallback when `MACHINE_QUEUE` is absent          |
 | `default_cpu`       | `1`                                                  | Fallback when `MACHINE_CPU` is absent            |
 
 
@@ -372,7 +372,7 @@ Each **stage** has `name` and `tasks` (organizational tags). Each **task** has `
 | `outputs`  | yes      | —                             | Paths that must exist after `DONE`                                         |
 | `parents`  | no*      | seeded if missing             | List of parent job keys (`stage/task/job`); drives scheduling              |
 | `children` | no*      | seeded if missing             | List of child job keys (`stage/task/job`); kept mutual with `parents`      |
-| `queue`    | no       | `tpdsd1` (from `config.json`) | LSF queue                                                                  |
+| `queue`    | no       | `normal` (from `config.json`) | LSF queue                                                                  |
 | `cpu`      | no       | `4` (from `config.json`)      | CPU count (`bsub -n`)                                                      |
 | `machine`  | no       | —                             | Space-separated host list for `bsub -m`                                    |
 
@@ -395,7 +395,7 @@ Example (abbreviated):
             {
               "name": "FLOOR_PLAN",
               "command": "./example_flow/FLOOR_PLAN.csh",
-              "queue": "tpdsd1",
+              "queue": "normal",
               "cpu": 1,
               "inputs": [],
               "outputs": ["example_flow/out/FLOOR_PLAN.done"],
@@ -436,7 +436,7 @@ csh-style `set` lines parsed by `winflow/generator/parsers/setting_sh.py`:
 
 ```csh
 set DESIGN = "demo_chip"
-set MACHINE_QUEUE = "tpdsd1"
+set MACHINE_QUEUE = "normal"
 set MACHINE_CPU = "1"
 set MACHINE_HOST = ""
 ```

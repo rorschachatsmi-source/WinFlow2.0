@@ -55,7 +55,7 @@ class TestFlowDocument(unittest.TestCase):
     def test_blank_template_default_resources(self):
         doc = blank_template()
         job = next(doc.iter_jobs())[2]
-        self.assertEqual(job["queue"], "tpdsd1")
+        self.assertEqual(job["queue"], "normal")
         self.assertEqual(job["cpu"], 1)
         self.assertNotIn("machine", job)
 
@@ -64,7 +64,7 @@ class TestFlowDocument(unittest.TestCase):
         stage_names = [stage["name"] for stage in doc.stages]
         self.assertEqual(stage_names, ["FLOOR_PLAN", "PLACE", "CTS", "ROUTE"])
         for _s, _t, job in doc.iter_jobs():
-            self.assertEqual(job.get("queue"), "tpdsd1")
+            self.assertEqual(job.get("queue"), "normal")
             self.assertEqual(job.get("cpu"), 1)
 
     def test_example_template_applies_custom_resources(self):
@@ -85,13 +85,37 @@ class TestFlowDocument(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             setting = Path(tmp) / "setting.sh"
             setting.write_text(content, encoding="utf-8")
-            doc = example_template(TemplateOptions(setting_path=setting, queue="tpdsd1", cpu=1))
+            doc = example_template(TemplateOptions(setting_path=setting, queue="normal", cpu=1))
         queues = {job.get("queue") for _s, _t, job in doc.iter_jobs()}
-        self.assertEqual(queues, {"tpdsd1"})
+        self.assertEqual(queues, {"normal"})
 
     def test_apply_template_unknown_raises(self):
         with self.assertRaises(KeyError):
             apply_template("unknown")
+
+    def test_list_templates_includes_registered_flows(self):
+        from winflow.generator.editor.document import list_templates
+
+        names = list_templates()
+        self.assertEqual(names[0], "blank")
+        self.assertIn("example", names)
+        self.assertIn("ithome", names)
+
+    def test_apply_template_ithome(self):
+        doc = apply_template("ithome")
+        self.assertEqual(doc.flow_name, "ithome")
+        stage_names = [stage["name"] for stage in doc.stages]
+        # example_flow/ithome.yml currently has USE_IT_5:false
+        self.assertEqual(
+            stage_names,
+            ["IT_1", "IT_2_0", "IT_2_1", "IT_2_2", "IT_3", "IT_4"],
+        )
+        by_name = {job["name"]: job for _s, _t, job in doc.iter_jobs()}
+        # Per-job CPU from yml must survive template load (not dialog overwrite).
+        self.assertEqual(by_name["IT_1"].get("cpu"), 4)
+        self.assertEqual(by_name["IT_4"].get("cpu"), 8)
+        self.assertEqual(by_name["IT_3"].get("parents"), ["IT_1/IT_1/IT_1"])
+        self.assertEqual(by_name["IT_4"].get("parents"), ["IT_3/IT_3/IT_3"])
 
     def test_document_export_is_valid_json(self):
         doc = apply_template("blank")

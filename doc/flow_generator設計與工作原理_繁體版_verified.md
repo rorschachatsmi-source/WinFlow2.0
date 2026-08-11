@@ -30,11 +30,7 @@
 
 ---
 
-
-
 ## 1. 定位與目標
-
-
 
 ### 1.1 Flow Generator 是什麼
 
@@ -47,8 +43,6 @@ Flow Generator 的職責是：
 - 有哪些 stage / task / job
 - 每個 job 的 `command`、`queue`、`cpu`、`inputs`、`outputs`
 - 每個 job 的 `parents` / `children`（調度 DAG）
-
-
 
 ### 1.2 爲什麼需要 Generator
 
@@ -68,8 +62,6 @@ Flow Generator 的職責是：
 | 代碼 API：`FlowBuilder.build(context)` | 測試與二次集成       |
 
 
-
-
 ### 1.3 當前版本的“內置流程”
 
 當前 clean 版本只內置一種註冊流程類型：
@@ -85,8 +77,6 @@ FLOOR_PLAN -> PLACE -> CTS -> ROUTE
 主階段串行推進；每個主階段旁掛一個 `Q_*` 質檢 job（不阻塞下一主階段）。
 
 ---
-
-
 
 ## 2. 在整個 WinFlow 中的位置
 
@@ -130,8 +120,6 @@ flowchart LR
 **一句話**：Generator 產出 JSON；Runner 消費 JSON；兩者通過 `parents/children + inputs/outputs` 契約解耦。
 
 ---
-
-
 
 ## 3. 代碼包結構總覽
 
@@ -178,19 +166,13 @@ winflow/generator/
 
 ---
 
-
-
 ## 4. 核心設計原則
-
-
 
 ### 4.1 生成與執行分離
 
 - Generator **不知道** LSF、`bsub`、輪詢細節
 - Runner **不知道** example 階段如何拼裝
 - 唯一契約是 `flow.json` 的結構與語義
-
-
 
 ### 4.2 Stage / Task 只是組織標籤
 
@@ -228,8 +210,6 @@ CLI / GUI 通過名字查找 builder，互不影響。
 
 ---
 
-
-
 ## 5. 數據模型：Flow / Stage / Task / Job
 
 定義位置：`winflow/generator/core/models.py`。
@@ -243,11 +223,7 @@ Flow
            └── jobs[] : Job
 ```
 
-
-
 ### 5.2 字段說明
-
-
 
 #### Flow
 
@@ -259,8 +235,6 @@ Flow
 | `stages`        | list | 有序 stage 列表             |
 
 
-
-
 #### Stage / Task
 
 
@@ -268,8 +242,6 @@ Flow
 | ---------------- | -------------- |
 | `name`           | 標籤名；參與 job key |
 | `tasks` / `jobs` | 子列表            |
-
-
 
 
 #### Job（核心）
@@ -286,8 +258,6 @@ Flow
 | `parents`  | 運行時必需 | 父 job key 列表，`stage/task/job` |
 | `children` | 運行時必需 | 子 job key 列表，與 parents 互逆     |
 | `machine`  | 可選    | `bsub -m` 主機列表                |
-
-
 
 
 ### 5.3 工廠函數
@@ -310,11 +280,7 @@ else:
 
 ---
 
-
-
 ## 6. 架構模式：Registry + Strategy + BuildContext
-
-
 
 ### 6.1 FlowBuilder（Strategy）
 
@@ -340,8 +306,6 @@ class FlowBuilder(ABC):
 - **類方法**：builder 無狀態；所有輸入來自 `BuildContext` + `get_config()`
 - `validate_context`：返回錯誤字符串列表；空列表表示通過
 - `build`：返回完整 `Flow` dict
-
-
 
 ### 6.2 Registry（註冊表）
 
@@ -391,8 +355,6 @@ class BuildContext:
 
 ---
 
-
-
 ## 7. CLI 生成流水線（逐步拆解）
 
 入口：
@@ -415,8 +377,6 @@ python -m winflow.generator.cli
 | `--blocks`    | `block_stream.list`                      | block 列表（可缺失）    |
 | `-o/--output` | `flow.json`                              | 輸出路徑             |
 | `--list`      | —                                        | 只打印已註冊 flow type |
-
-
 
 
 ### 7.2 執行步驟（按代碼順序）
@@ -472,8 +432,6 @@ sequenceDiagram
 9. **成功輸出**
   `Generated <path>`，返回 0。
 
-
-
 ### 7.3 返回碼約定
 
 
@@ -485,11 +443,7 @@ sequenceDiagram
 
 ---
 
-
-
 ## 8. 輸入解析器
-
-
 
 ### 8.1 `setting.sh`（csh 風格）
 
@@ -511,7 +465,7 @@ set KEY = "value"
 
 ```csh
 set DESIGN = "demo_chip"
-set MACHINE_QUEUE = "tpdsd1"
+set MACHINE_QUEUE = "normal"
 set MACHINE_CPU = "1"
 set MACHINE_HOST = ""
 ```
@@ -527,8 +481,6 @@ set MACHINE_HOST = ""
 
 
 > 注意：沒有引號的 `set FOO = bar` **不會**被解析。必須用雙引號。
-
-
 
 ### 8.2 `block_stream.list`
 
@@ -546,8 +498,6 @@ block_name /path/to/workdir
 - 當前 `example` builder **不消費** blocks；該解析器是爲可擴展 flow type 保留的穩定接口
 
 ---
-
-
 
 ## 9. 內置 Example Flow Builder 詳解
 
@@ -571,8 +521,6 @@ Q_FLOOR_PLAN  Q_PLACE   Q_CTS    Q_ROUTE
 
 - `PLACE` 可與 `Q_FLOOR_PLAN` **並行**（兩者都以 `FLOOR_PLAN` 爲父）
 - `CTS` 只等 `PLACE`，不等 `Q_PLACE`
-
-
 
 ### 9.2 階段/任務/作業的命名約定
 
@@ -610,8 +558,6 @@ Q_FLOOR_PLAN  Q_PLACE   Q_CTS    Q_ROUTE
 - 主 job `PLACE` → 命令 `./example_flow/PLACE.csh`，輸出 `example_flow/out/PLACE.done`
 - 質檢 `Q_PLACE` → 命令 `./example_flow/Q_PLACE.csh`，輸入/輸出同理
 
-
-
 ### 9.4 I/O 如何編碼依賴
 
 `build_example_stages()` 核心邏輯：
@@ -643,8 +589,6 @@ for each main_name:
 - 同文件邊：`FLOOR_PLAN → Q_FLOOR_PLAN`、`FLOOR_PLAN → PLACE`
 - 於是寫出雙向 `parents/children`
 
-
-
 ### 9.5 `build()` 讀取設置的優先級
 
 ```python
@@ -667,8 +611,6 @@ machine = settings.get("MACHINE_HOST", "")
 Generator **不執行**這些腳本；它只是把命令字符串寫進 JSON。真正執行發生在 Runner + LSF。
 
 ---
-
-
 
 ## 10. parents / children：調度關係的種子與語義
 
@@ -723,8 +665,6 @@ for each job j:
 parents[j] / children[j] = adjacency(edges)
 ```
 
-
-
 ### 10.3 `ensure_job_relations` vs `annotate_job_relations`
 
 
@@ -739,8 +679,6 @@ parents[j] / children[j] = adjacency(edges)
 
 - **CLI 生成**：`make_flow(seed_relations=True)` → 強制 annotate（符合 builder 設計的 I/O 依賴）
 - **GUI 導出**：`document_to_flow` → `make_flow(seed_relations=False)` → 保留用戶 Link/Unlink 結果
-
-
 
 ### 10.4 爲什麼 example 能得到“旁路不擋主鏈”
 
@@ -761,15 +699,9 @@ Runner 啓動前也會做類似校驗。
 
 ---
 
-
-
 ## 11. 配置系統如何驅動生成器
 
-
-
 ### 11.1 兩段相關配置
-
-
 
 #### `generator`（通用生成器默認）
 
@@ -784,8 +716,6 @@ Runner 啓動前也會做類似校驗。
 | `default_queue` / `default_cpu` | 隊列/CPU                    | GUI blank 模板等         |
 | `blank_flow_name`               | `custom_flow`             | Blank 模板 flow_name    |
 | `new_job_cpu`                   | `1`                       | 手動 Add Job 默認 CPU     |
-
-
 
 
 #### `example`（example builder 專用）
@@ -812,8 +742,6 @@ Runner 啓動前也會做類似校驗。
 
 ---
 
-
-
 ## 12. 編輯器層（editor）：可視化編輯的內存模型
 
 GUI 不直接改 JSON 字符串，而是操作 `FlowDocument`。
@@ -831,8 +759,6 @@ GUI 不直接改 JSON 字符串，而是操作 `FlowDocument`。
 - `iter_jobs` / `get_job` / `add_job` / `remove_job` / `update_job`
 - stage/task 自動創建與搬遷
 - 重命名時重寫 relation key（調用 `rewrite_relation_key_refs`）
-
-
 
 ### 12.2 模板系統
 
@@ -857,19 +783,13 @@ GUI 不直接改 JSON 字符串，而是操作 `FlowDocument`。
 3. `ExampleFlowBuilder.build`
 4. `apply_job_resources` 再統一寫回所有 job 的隊列資源
 
-
-
 ### 12.3 導入 / 導出
-
-
 
 #### `flow_to_document(flow)`
 
 - deepcopy stages
 - `ensure_job_relations`（缺字段才種子化）
 - 自動佈局 `auto_layout_all`
-
-
 
 #### `document_to_flow(document)`
 
@@ -881,8 +801,6 @@ GUI 不直接改 JSON 字符串，而是操作 `FlowDocument`。
 3. `make_flow(..., seed_relations=False)`：**保留用戶連線**
 
 > 這一點非常重要：若導出時重新 annotate，用戶在 GUI 裏 unlink 的邊會被算法加回來。
-
-
 
 ### 12.4 依賴編輯 `deps.py`
 
@@ -911,8 +829,6 @@ GUI 不直接改 JSON 字符串，而是操作 `FlowDocument`。
 編輯器畫布邊 = relation 邊，不再臨時發明 task-order 邊來畫線（與早期版本不同）。
 
 ---
-
-
 
 ## 13. Job Node 模板庫
 
@@ -949,8 +865,6 @@ python -m winflow.generator.editor.nodes
 
 ---
 
-
-
 ## 14. GUI 層如何調用生成器
 
 文件：`winflow/ui/generator.py`（Tk 面板）  
@@ -963,15 +877,11 @@ python -m winflow.generator.editor.nodes
 3. `apply_template` → 得到 `FlowDocument`
 4. 畫布根據 `JobGraph` 畫節點與邊
 
-
-
 ### 14.2 編輯
 
 - 拖拽：只改 `positions`（導出前會按座標重排 JSON 列表順序）
 - Link/Unlink：改 `parents/children`（及可選 I/O autofill）
 - Add/Edit Job：改 command/inputs/outputs/queue/cpu 等
-
-
 
 ### 14.3 導出與 Sync
 
@@ -982,11 +892,7 @@ Generator 面板本身不跑 LSF；跑流程是 Runner 的事。
 
 ---
 
-
-
 ## 15. 輸出產物：flow.json 完整說明
-
-
 
 ### 15.1 頂層結構示例（節選）
 
@@ -1004,7 +910,7 @@ Generator 面板本身不跑 LSF；跑流程是 Runner 的事。
             {
               "name": "FLOOR_PLAN",
               "command": "./example_flow/FLOOR_PLAN.csh",
-              "queue": "tpdsd1",
+              "queue": "normal",
               "cpu": 1,
               "inputs": [],
               "outputs": ["example_flow/out/FLOOR_PLAN.done"],
@@ -1022,7 +928,7 @@ Generator 面板本身不跑 LSF；跑流程是 Runner 的事。
             {
               "name": "Q_FLOOR_PLAN",
               "command": "./example_flow/Q_FLOOR_PLAN.csh",
-              "queue": "tpdsd1",
+              "queue": "normal",
               "cpu": 1,
               "inputs": ["example_flow/out/FLOOR_PLAN.done"],
               "outputs": ["example_flow/out/Q_FLOOR_PLAN.done"],
@@ -1036,8 +942,6 @@ Generator 面板本身不跑 LSF；跑流程是 Runner 的事。
   ]
 }
 ```
-
-
 
 ### 15.2 讀 children 的方法
 
@@ -1055,8 +959,6 @@ Generator 寫出的路徑通常是**相對倉庫根目錄**的相對路徑。
 
 ---
 
-
-
 ## 16. 與 Runner 的契約
 
 Runner（`winflow.runner.core`）假設：
@@ -1072,11 +974,7 @@ Generator 的質量標準就是：**生成的 JSON 滿足以上契約，且 DAG 
 
 ---
 
-
-
 ## 17. 如何擴展一種新的 Flow Type
-
-
 
 ### 17.1 推薦步驟
 
@@ -1126,8 +1024,6 @@ from winflow.generator.flows import example, myflow  # noqa: F401
 4. **測試**
   參照 `tests/test_example_builder.py`、`tests/test_cli.py`。
 
-
-
 ### 17.2 設計 checklist
 
 - [ ] validate 是否覆蓋必填 setting  
@@ -1139,11 +1035,7 @@ from winflow.generator.flows import example, myflow  # noqa: F401
 
 ---
 
-
-
 ## 18. 端到端示例
-
-
 
 ### 18.1 CLI 生成
 
@@ -1157,8 +1049,6 @@ python -m winflow.generator \
 python -m winflow.generator --list
 # 輸出: example
 ```
-
-
 
 ### 18.2 代碼 API
 
@@ -1175,8 +1065,6 @@ assert ExampleFlowBuilder.validate_context(ctx) == []
 flow = ExampleFlowBuilder.build(ctx)
 write_flow(flow, "flow.json")
 ```
-
-
 
 ### 18.3 GUI
 
@@ -1196,11 +1084,7 @@ python -m winflow.runner flow.json
 
 ---
 
-
-
 ## 19. 常見誤解與排錯
-
-
 
 ### 19.1 “我改了 stage 順序，爲什麼運行順序沒變？”
 
@@ -1235,8 +1119,6 @@ Load 模板會重新 `build` + annotate。
 
 ---
 
-
-
 ## 20. 關鍵文件索引
 
 
@@ -1264,8 +1146,6 @@ Load 模板會重新 `build` + annotate。
 
 ---
 
-
-
 ## 附錄 A：生成期 vs 編輯期 vs 運行期對照
 
 
@@ -1274,8 +1154,6 @@ Load 模板會重新 `build` + annotate。
 | 生成期 | `FlowBuilder` + `make_flow(seed=True)` | 由算法種子化           | builder 顯式填寫，並驅動種子化  |
 | 編輯期 | `FlowDocument` + `deps.link/unlink`    | 用戶可改，導出時保留       | 可被 autofill/dummy 同步 |
 | 運行期 | `FlowRunner`                           | **唯一調度依據**       | 啓動/結束存在性檢查           |
-
-
 
 
 ## 附錄 B：擴展時如何表達“並行”
@@ -1288,8 +1166,6 @@ Load 模板會重新 `build` + annotate。
 或：
 
 - 多個根 job（`parents: []`）同時就緒
-
-
 
 ## 附錄 C：版本說明
 

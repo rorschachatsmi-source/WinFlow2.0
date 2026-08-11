@@ -12,7 +12,7 @@ from winflow.generator.cli import run
 
 SETTING = "\n".join(
     [
-        'set MACHINE_QUEUE = "tpdsd1"',
+        'set MACHINE_QUEUE = "normal"',
         'set MACHINE_CPU = "1"',
     ]
 )

@@ -11,11 +11,11 @@ class TestLSFSubmit(unittest.TestCase):
     def test_submit_without_machine(self, mock_run):
         mock_run.return_value = MagicMock(returncode=0, stdout="Job <42> is submitted", stderr="")
         manager = LSFJobManager(MagicMock())
-        job_id = manager.submit_job("test_job", "echo hi", queue="tpdsd1", cpu=2)
+        job_id = manager.submit_job("test_job", "echo hi", queue="normal", cpu=2)
         self.assertEqual(job_id, "42")
         cmd = mock_run.call_args[0][0]
         self.assertIn("-q", cmd)
-        self.assertIn("tpdsd1", cmd)
+        self.assertIn("normal", cmd)
         self.assertNotIn("-m", cmd)
 
     @patch("winflow.runner.core.subprocess.run")
@@ -25,7 +25,7 @@ class TestLSFSubmit(unittest.TestCase):
         manager.submit_job(
             "test_job",
             "echo hi",
-            queue="tpdsd1",
+            queue="normal",
             cpu=4,
             machine="machine1 machine2",
         )

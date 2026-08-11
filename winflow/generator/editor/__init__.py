@@ -6,6 +6,7 @@ from winflow.generator.editor.document import (
     apply_template,
     document_to_flow,
     flow_to_document,
+    list_templates,
 )
 
 __all__ = [
@@ -14,4 +15,5 @@ __all__ = [
     "apply_template",
     "document_to_flow",
     "flow_to_document",
+    "list_templates",
 ]

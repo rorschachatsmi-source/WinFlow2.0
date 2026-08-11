@@ -61,7 +61,7 @@ class TestExampleBuilder(unittest.TestCase):
         self.assertIn(floor_key, place["parents"])
 
     def test_example_template(self):
-        doc = example_template(TemplateOptions(queue="tpdsd1", cpu=1))
+        doc = example_template(TemplateOptions(queue="normal", cpu=1))
         self.assertEqual(doc.flow_name, "example")
         names = [job["name"] for _s, _t, job in doc.iter_jobs()]
         self.assertEqual(

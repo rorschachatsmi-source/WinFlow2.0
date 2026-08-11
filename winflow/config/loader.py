@@ -12,6 +12,7 @@ from winflow.config.models import AppConfig
 
 T = TypeVar("T")
 _CONFIG: Optional[AppConfig] = None
+_EXTRA_SECTIONS: Dict[str, Any] = {}
 _CONFIG_ENV = "WINFLOW_CONFIG"
 
 _ENV_MAP = {
@@ -137,14 +138,29 @@ def _apply_env_overrides(config: AppConfig) -> AppConfig:
     return current
 
 
+def _known_app_config_fields() -> set[str]:
+    return {field_info.name for field_info in fields(AppConfig)}
+
+
+def _store_extra_sections(data: Dict[str, Any]) -> None:
+    global _EXTRA_SECTIONS
+    known = _known_app_config_fields()
+    _EXTRA_SECTIONS = {
+        key: value for key, value in data.items() if key not in known
+    }
+
+
 def load_config(path: Optional[Path] = None) -> AppConfig:
+    global _EXTRA_SECTIONS
     config = AppConfig()
+    _EXTRA_SECTIONS = {}
     config_path = path or default_config_path()
     if config_path.exists():
         with config_path.open("r", encoding="utf-8") as fp:
             data = json.load(fp)
         if not isinstance(data, dict):
             raise ValueError(f"Config root must be an object: {config_path}")
+        _store_extra_sections(data)
         config = AppConfig.from_dict(data)
     return _apply_env_overrides(config)
 
@@ -156,6 +172,24 @@ def get_config(reload: bool = False, path: Optional[Path] = None) -> AppConfig:
     return _CONFIG
 
 
+def get_section(name: str, default: T) -> T:
+    """Return a named config section, falling back to *default* when missing.
+
+    Prefer a typed ``AppConfig`` field when present. Otherwise merge any
+    matching extra section from ``config.json`` onto *default*. If neither
+    exists, return *default* unchanged. Flow authors can therefore define
+    defaults locally without editing ``models.py``.
+    """
+    config = get_config()
+    if hasattr(config, name):
+        return getattr(config, name)
+    raw = _EXTRA_SECTIONS.get(name)
+    if isinstance(raw, dict) and is_dataclass(default):
+        return merge_dataclass(default, raw)
+    return default
+
+
 def reset_config() -> None:
-    global _CONFIG
+    global _CONFIG, _EXTRA_SECTIONS
     _CONFIG = None
+    _EXTRA_SECTIONS = {}

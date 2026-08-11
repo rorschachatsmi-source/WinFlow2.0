@@ -10,9 +10,12 @@ from typing import Dict, List, Optional, Tuple
 
 from winflow.generator.core.context import BuildContext
 from winflow.generator.core.models import Flow, Job, Stage, Task, make_flow, make_job, make_stage, make_task
-from winflow.generator.flows.example.builder import ExampleFlowBuilder
+from winflow.generator.core.registry import get_builder, list_flows
 from winflow.generator.parsers import parse_setting_sh
 from winflow.config import get_config
+
+# Import flow packages so @register decorators run before templates are listed.
+import winflow.generator.flows  # noqa: F401
 
 JobKey = str
 
@@ -28,6 +31,8 @@ class TemplateOptions:
     machine: str = ""
     cpu: int = DEFAULT_CPU
     setting_path: Optional[Path] = None
+    # for ithome.yml
+    yml_path: Optional[Path] = None
 
 
 def _job_key(stage: str, task: str, job_name: str) -> JobKey:
@@ -422,11 +427,14 @@ def apply_job_resources(
     document: FlowDocument,
     queue: str = DEFAULT_QUEUE,
     machine: str = "",
-    cpu: int = DEFAULT_CPU,
+    cpu: Optional[int] = DEFAULT_CPU,
+    *,
+    apply_cpu: bool = True,
 ) -> None:
     for _stage, _task, job in document.iter_jobs():
         job["queue"] = queue
-        job["cpu"] = int(cpu)
+        if apply_cpu and cpu is not None:
+            job["cpu"] = int(cpu)
         machine = str(machine).strip()
         if machine:
             job["machine"] = machine  # type: ignore[typeddict-unknown-key]
@@ -466,8 +474,18 @@ def blank_template(options: Optional[TemplateOptions] = None) -> FlowDocument:
     return doc
 
 
-def example_template(options: Optional[TemplateOptions] = None) -> FlowDocument:
+def list_templates() -> List[str]:
+    """Return template names: blank plus every successfully registered flow."""
+    return ["blank", *list_flows()]
+
+
+def registered_flow_template(
+    name: str,
+    options: Optional[TemplateOptions] = None,
+) -> FlowDocument:
+    """Build a template document from a registered FlowBuilder."""
     opts = options or TemplateOptions()
+    builder_cls = get_builder(name)
     settings: Dict[str, str] = {
         "MACHINE_QUEUE": opts.queue or DEFAULT_QUEUE,
         "MACHINE_CPU": str(opts.cpu),
@@ -483,20 +501,34 @@ def example_template(options: Optional[TemplateOptions] = None) -> FlowDocument:
         if opts.machine:
             settings["MACHINE_HOST"] = opts.machine
 
+    default_setting = (
+        Path("example_flow/setting.sh") if name.lower() == "example" else Path("setting.sh")
+    )
     context = BuildContext(
         settings=settings,
         blocks=[],
-        setting_path=opts.setting_path or Path("example_flow/setting.sh"),
+        setting_path=opts.setting_path or default_setting,
     )
 
-    errors = ExampleFlowBuilder.validate_context(context)
+    errors = builder_cls.validate_context(context)
     if errors:
         raise ValueError("\n".join(errors))
 
-    flow = ExampleFlowBuilder.build(context)
+    flow = builder_cls.build(context)
     doc = flow_to_document(flow)
-    apply_job_resources(doc, opts.queue, opts.machine, opts.cpu)
+    # ithome sets per-job CPU from yml via cpu_for — do not overwrite.
+    apply_job_resources(
+        doc,
+        opts.queue,
+        opts.machine,
+        opts.cpu,
+        apply_cpu=(name.lower() != "ithome"),
+    )
     return doc
+
+
+def example_template(options: Optional[TemplateOptions] = None) -> FlowDocument:
+    return registered_flow_template("example", options)
 
 
 def apply_template(
@@ -507,6 +539,10 @@ def apply_template(
     opts = options or TemplateOptions()
     if key == "blank":
         return blank_template(opts)
-    if key in ("example", "example_flow"):
-        return example_template(opts)
-    raise KeyError(f"Unknown template {name!r}. Available: blank, example")
+    if key == "example_flow":
+        key = "example"
+    registered = list_flows()
+    if key in registered:
+        return registered_flow_template(key, opts)
+    available = ", ".join(["blank", *registered]) or "blank"
+    raise KeyError(f"Unknown template {name!r}. Available: {available}")

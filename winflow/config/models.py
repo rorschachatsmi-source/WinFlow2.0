@@ -13,7 +13,7 @@ class RunnerConfig:
     session_log_file: str = "logs/flow_runner.log"
     job_log_dir: str = "log"
     poll_interval: int = 20
-    default_queue: str = "tpdsd1"
+    default_queue: str = "normal"
     default_cpu: int = 4
     logger_name: str = "FlowRunner"
     kill_poll_ms: int = 15000
@@ -42,7 +42,7 @@ class GeneratorConfig:
     default_blocks_file: str = "block_stream.list"
     default_output_file: str = "flow.json"
     poll_interval: int = 20
-    default_queue: str = "tpdsd1"
+    default_queue: str = "normal"
     default_cpu: int = 1
     blank_flow_name: str = "custom_flow"
     new_job_cpu: int = 1
@@ -59,7 +59,7 @@ class ExampleFlowConfig:
     out_dir: str = "example_flow/out"
     command_template: str = "./{script_dir}/{job_name}.csh"
     output_template: str = "{out_dir}/{job_name}.done"
-    default_queue: str = "tpdsd1"
+    default_queue: str = "normal"
     default_cpu: str = "1"
 
 

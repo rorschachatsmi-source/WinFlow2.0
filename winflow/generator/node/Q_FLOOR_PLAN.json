@@ -11,7 +11,7 @@
             {
               "name": "Q_FLOOR_PLAN",
               "command": "./example_flow/Q_FLOOR_PLAN.csh",
-              "queue": "tpdsd1",
+              "queue": "normal",
               "cpu": 1,
               "inputs": [
                 "example_flow/out/FLOOR_PLAN.done"
